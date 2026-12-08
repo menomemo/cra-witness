@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ._version import __version__
 from .acceptance import evaluate_release_policy, render_acceptance_markdown
 from .attestor import attest_artifacts, wrap_link_command
 from .binary_inspect import inspect_binary_executable_bytes
@@ -20,8 +21,6 @@ from .merkle import (
 from .quickstart_demo import run_quickstart_demo
 from .sigstore_verify import verify_sigstore_bundle
 from .verifier import evaluate_cve_vex, verify_bundle
-
-__version__ = "0.3.1"
 
 __all__ = [
     "__version__",

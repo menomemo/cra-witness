@@ -1,4 +1,4 @@
-"""Command-line interface for cra-witness v0.3.1 (Experimental MIT Preview)."""
+"""Command-line interface for cra-witness (Experimental MIT Preview)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from ._version import __version__
 from .acceptance import evaluate_release_policy, render_acceptance_markdown
 from .attestor import attest_artifacts, wrap_link_command
 from .binary_inspect import inspect_binary_executable_bytes
@@ -25,8 +26,9 @@ def _load_json(path_str: str | None) -> dict | None:
 def cli_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="cra-witness",
-        description="Zero-source firmware build witness & confidential supply-chain attestation CLI (v0.3.1 MIT Preview)",
+        description=f"Zero-source firmware build witness & confidential supply-chain attestation CLI (v{__version__} MIT Preview)",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_gen = sub.add_parser("keygen", help="Generate ECDSA P-256 signing keypair")
@@ -116,6 +118,8 @@ def cli_main(argv: list[str] | None = None) -> int:
 
     p_demo = sub.add_parser("demo", help="Run self-contained out-of-the-box firmware witness & acceptance demonstration")
     p_demo.add_argument("--json", action="store_true", help="Emit full structured JSON proof")
+
+    sub.add_parser("mcp", help="Run stdio JSON-RPC 2.0 MCP server")
 
     args = parser.parse_args(argv)
 
@@ -252,6 +256,11 @@ def cli_main(argv: list[str] | None = None) -> int:
             print(f"- Clean drop decision: {res['clean_release_decision']} (dead-stripped VEX state: {res['dead_stripped_vex_state']})")
             print(f"- Tampered archive negative check: {res['tampered_archive_decision']}")
         return 0 if res.get("all_assertions_passed") else 1
+
+    if args.cmd == "mcp":
+        from .mcp_server import main as mcp_main
+
+        return mcp_main()
 
     return 2
 

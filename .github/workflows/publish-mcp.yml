@@ -10,12 +10,14 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Install mcp-publisher
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Install and verify pinned mcp-publisher v1.8.23
         run: |
-          curl -sSL https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz | tar -xz -C /usr/local/bin mcp-publisher || true
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.23/mcp-publisher_linux_amd64.tar.gz -o /tmp/mcp-pub.tar.gz
+          echo "d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c  /tmp/mcp-pub.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/mcp-pub.tar.gz -C /usr/local/bin mcp-publisher
       - name: Validate and publish server.json
         run: |
-          mcp-publisher validate server.json
+          mcp-publisher validate
           mcp-publisher login github-oidc
           mcp-publisher publish

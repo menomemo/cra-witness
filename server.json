@@ -1,55 +1,32 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.menomemo/cra-witness",
-  "description": "Experimental zero-source firmware build witness & confidential supply-chain attestation verifier (GNU ld, LLVM ld.lld, Apple ld64, DSSE, SLSA v1.0, CycloneDX 1.6 CDXA/VEX, Acceptance-as-Code, offline Fulcio/Rekor verification).",
-  "version": "0.3.1",
-  "license": "MIT",
+  "title": "CRA-Witness Firmware Attestation Verifier",
+  "description": "Verify firmware build attestations, linker-map reachability VEX, and release policies.",
+  "version": "0.3.2",
+  "websiteUrl": "https://github.com/menomemo/cra-witness",
   "repository": {
     "url": "https://github.com/menomemo/cra-witness",
-    "source": "github"
+    "source": "github",
+    "id": "1487948583"
   },
   "packages": [
     {
       "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
       "identifier": "cra-witness",
-      "version": "0.3.1",
-      "status": "experimental-preview",
+      "version": "0.3.2",
+      "runtimeHint": "uvx",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp",
+          "description": "Start the stdio JSON-RPC 2.0 MCP server"
+        }
+      ],
       "transport": {
         "type": "stdio"
-      },
-      "command": "cra-witness-mcp"
-    }
-  ],
-  "tools": [
-    {
-      "name": "inspect_binary",
-      "readOnlyHint": true,
-      "idempotentHint": true,
-      "description": "Inspect on-disk ELF32/ELF64 or Mach-O binary headers, SHA-256, and executable instruction bytes."
-    },
-    {
-      "name": "verify_bundle",
-      "readOnlyHint": true,
-      "idempotentHint": true,
-      "description": "Run 5-pillar independent verification on a firmware binary and .cra-witness.dsse.json bundle (optionally against a Sigstore v0.3 bundle) without ODM source."
-    },
-    {
-      "name": "evaluate_cve_vex",
-      "readOnlyHint": true,
-      "idempotentHint": true,
-      "description": "Triage a CVE against verified linker-map .o reachability and emit CycloneDX 1.6 VEX JSON."
-    },
-    {
-      "name": "evaluate_release_policy",
-      "readOnlyHint": true,
-      "idempotentHint": true,
-      "description": "Evaluate a firmware binary and attestation bundle against a declarative Acceptance-as-Code policy JSON and return an ACCEPT/REJECT decision."
-    },
-    {
-      "name": "generate_odm_kit",
-      "readOnlyHint": true,
-      "idempotentHint": true,
-      "description": "Generate bilingual EN/ZH CI integration kit for onboarding an ODM without source disclosure."
+      }
     }
   ]
 }

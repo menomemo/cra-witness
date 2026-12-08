@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ._version import __version__
 from .acceptance import evaluate_release_policy
 from .attestor import attest_artifacts
 from .binary_inspect import sha256_file
@@ -183,7 +184,7 @@ def run_quickstart_demo() -> dict[str, Any]:
         reject_res = evaluate_release_policy(fw, bundle_path, tamper_policy, pub_pem=pub)
 
         return {
-            "cra_witness_version": "0.3.1",
+            "cra_witness_version": __version__,
             "execution_origin": "synthetic_unit_fixture",
             "binary_format": att["binary_format"],
             "linker_format": att["linker_format"],

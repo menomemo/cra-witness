@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ._version import __version__
 from .verifier import _load_bundle_statement, evaluate_cve_vex, verify_bundle
 
 DEFAULT_ACCEPTANCE_POLICY: dict[str, Any] = {
@@ -168,7 +169,7 @@ def evaluate_release_policy(
     decision = "ACCEPT" if (ver_gate == "PASS" and blocked_gate == "PASS" and vex_gate == "PASS") else "REJECT"
     return {
         "decision": decision,
-        "cra_witness_version": "0.3.1",
+        "cra_witness_version": __version__,
         "policy_id": merged.get("policy_id", DEFAULT_ACCEPTANCE_POLICY["policy_id"]),
         "policy_name": merged.get("policy_name", DEFAULT_ACCEPTANCE_POLICY["policy_name"]),
         "binary_name": ver.get("binary_name", binary_path.name),

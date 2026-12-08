@@ -7,7 +7,6 @@ import csv
 import gzip
 import hashlib
 import io
-import os
 import tarfile
 import zipfile
 from pathlib import Path
@@ -16,7 +15,7 @@ FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 FIXED_MTIME = 1767225600  # 2026-01-01T00:00:00Z
 PKG_NAME = "cra_witness"
 DIST_NAME = "cra-witness"
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 
 
 def _sha256_b64_nopad(data: bytes) -> str:
@@ -29,12 +28,14 @@ def _metadata_text(root: Path) -> str:
         "Metadata-Version: 2.1\n"
         f"Name: {DIST_NAME}\n"
         f"Version: {VERSION}\n"
-        "Summary: Experimental zero-source firmware build witness and confidential supply-chain attestation preview (DSSE + in-toto v1 + SLSA v1.0 + CycloneDX 1.6 CDXA)\n"
+        "Summary: Zero-source firmware build witness, linker-map VEX verifier, and release acceptance gate\n"
         "Home-page: https://github.com/menomemo/cra-witness\n"
         "Author: Alyx\n"
         "License: MIT\n"
+        "Project-URL: Homepage, https://github.com/menomemo/cra-witness\n"
         "Project-URL: Repository, https://github.com/menomemo/cra-witness\n"
         "Project-URL: Issues, https://github.com/menomemo/cra-witness/issues\n"
+        "Project-URL: Changelog, https://github.com/menomemo/cra-witness/releases\n"
         "Keywords: cyber-resilience-act,sbom,cyclonedx,slsa,in-toto,dsse,sigstore,firmware,embedded,linker-map,acceptance-as-code,mcp\n"
         "Requires-Python: >=3.10\n"
         "Description-Content-Type: text/markdown\n"
@@ -45,6 +46,7 @@ def _metadata_text(root: Path) -> str:
         "Classifier: Programming Language :: Python :: 3.10\n"
         "Classifier: Programming Language :: Python :: 3.11\n"
         "Classifier: Programming Language :: Python :: 3.12\n"
+        "Classifier: Programming Language :: Python :: 3.13\n"
         "Classifier: Topic :: Security\n"
         "Classifier: Topic :: Software Development :: Build Tools\n"
         "\n"
@@ -58,7 +60,7 @@ def _write_dist_info(root: Path) -> dict[str, bytes]:
         f"{dist_info}/METADATA": _metadata_text(root).encode("utf-8"),
         f"{dist_info}/WHEEL": (
             "Wheel-Version: 1.0\n"
-            "Generator: cra-witness-pep517 0.3.1\n"
+            f"Generator: cra-witness-pep517 {VERSION}\n"
             "Root-Is-Purelib: true\n"
             "Tag: py3-none-any\n"
         ).encode("utf-8"),
@@ -152,9 +154,19 @@ def build_sdist(sdist_directory: str, config_settings=None) -> str:
                 sorted(p for p in base.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
             )
 
+    pkg_info_bytes = _metadata_text(root).encode("utf-8")
+
     with open(sdist_path, "wb") as f_out:
         with gzip.GzipFile(filename="", fileobj=f_out, mode="wb", mtime=FIXED_MTIME) as gz:
             with tarfile.open(fileobj=gz, mode="w") as tf:
+                pkg_ti = tarfile.TarInfo(name=f"{prefix}/PKG-INFO")
+                pkg_ti.size = len(pkg_info_bytes)
+                pkg_ti.mtime = FIXED_MTIME
+                pkg_ti.mode = 0o644
+                pkg_ti.uname = "root"
+                pkg_ti.gname = "root"
+                tf.addfile(pkg_ti, io.BytesIO(pkg_info_bytes))
+
                 for p in sorted(set(include_files)):
                     if not p.exists():
                         continue

@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from ._version import __version__
 from .binary_inspect import inspect_binary_executable_bytes, sha256_file
 from .crypto_dsse import public_key_fingerprint, sign_dsse
 from .map_parsers import extract_archive_and_member, is_lto_opaque_object, parse_linker_map
@@ -148,7 +149,7 @@ def _collect_builder_provenance(ci_env: dict[str, str] | None = None) -> dict[st
         merged.update(ci_env)
         env = merged
 
-    builder_id = "urn:cra-witness:builder:local-cli:v0.3.1"
+    builder_id = f"urn:cra-witness:builder:local-cli:v{__version__}"
     ci_claim: dict[str, Any] | None = None
 
     if env.get("GITHUB_ACTIONS") == "true":
@@ -354,7 +355,7 @@ def attest_artifacts(
         "subject": [{"name": binary_path.name, "digest": {"sha256": bin_info["sha256"]}}],
         "predicateType": PREDICATE_TYPE_WITNESS,
         "predicate": {
-            "toolVersion": "0.3.1",
+            "toolVersion": __version__,
             "binaryInspection": {
                 "format": bin_info["format"],
                 "arch": bin_info["arch"],
@@ -427,9 +428,9 @@ def attest_artifacts(
                     f"cra-witness verify --bin {binary_path.name} "
                     f"--bundle {bundle_path.name} --pub-key odm_pub.pem --trusted-digests trusted.json"
                 ),
-                "mcpServer": "cra-witness-mcp",
-                "mcpTools": ["verify_bundle", "evaluate_cve_vex", "generate_odm_kit"],
-                "releaseStatus": "experimental-mit-preview-0.3.1",
+                "mcpServer": "cra-witness mcp",
+                "mcpTools": ["inspect_binary", "verify_bundle", "evaluate_cve_vex", "evaluate_release_policy", "generate_odm_kit"],
+                "releaseStatus": f"experimental-mit-preview-{__version__}",
             },
             "scopeNotice": (
                 "Proves DSSE signature integrity, binary SHA-256 identity, linker-map executable byte "

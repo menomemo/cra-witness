@@ -1,5 +1,5 @@
 name: "CRA-Witness Firmware Attestation & Verify Gate"
-description: "Generate or independently verify zero-source DSSE + in-toto v1 + SLSA v1.0 + CycloneDX 1.6 CDXA build witnesses"
+description: "Self-contained action to attest, verify, or enforce Acceptance-as-Code policies on compiled firmware binaries without source disclosure"
 inputs:
   mode:
     description: "'attest', 'verify', or 'accept'"
@@ -9,97 +9,120 @@ inputs:
     description: "Path to compiled firmware binary (.elf or Mach-O)"
     required: true
   map:
-    description: "Path to linker map (for mode=attest)"
+    description: "Path to linker map (required for mode=attest)"
     required: false
   bundle:
-    description: "Path to .cra-witness.dsse.json (for mode=verify or mode=accept)"
+    description: "Path to .cra-witness.dsse.json (required for mode=verify or mode=accept)"
     required: false
-  policy:
-    description: "Path to Acceptance-as-Code policy JSON (for mode=accept)"
-    required: false
-  markdown-out:
-    description: "Optional Markdown acceptance receipt output path (for mode=accept)"
+  out:
+    description: "Optional output path for .cra-witness.dsse.json (mode=attest)"
     required: false
   priv-key:
-    description: "ECDSA P-256 private signing key PEM path (for mode=attest)"
+    description: "ECDSA P-256 private signing key PEM path (required for mode=attest)"
     required: false
   pub-key:
     description: "ECDSA P-256 public key PEM path"
-    required: false
-  sigstore-bundle:
-    description: "Optional Sigstore bundle v0.3 JSON path (for mode=verify)"
-    required: false
-  fulcio-ca:
-    description: "Optional Fulcio CA PEM path (for mode=verify with sigstore-bundle)"
-    required: false
-  trusted-digests:
-    description: "Optional JSON allowlist of trusted upstream archive SHA-256 digests"
-    required: false
-  compile-commands:
-    description: "Optional compile_commands.json path"
     required: false
   key-id:
     description: "Key identifier recorded in DSSE envelope"
     required: false
     default: "odm-ci-p256-01"
+  compile-commands:
+    description: "Optional compile_commands.json path (mode=attest)"
+    required: false
+  trusted-digests:
+    description: "Optional JSON allowlist of trusted upstream archive SHA-256 digests"
+    required: false
+  strict-trusted-digests:
+    description: "Set 'true' to fail if any non-runtime archive lacks a matching digest"
+    required: false
+    default: "false"
+  sigstore-bundle:
+    description: "Optional Sigstore bundle v0.3 JSON path (mode=verify or mode=accept)"
+    required: false
+  fulcio-ca:
+    description: "Optional Fulcio CA PEM path"
+    required: false
+  rekor-pub:
+    description: "Optional Rekor EC public key PEM path"
+    required: false
+  trusted-builders:
+    description: "Optional trusted Fulcio OIDC builders policy JSON path"
+    required: false
+  require-builder-tier:
+    description: "Minimum verified builder trust tier (1, 2, or 3)"
+    required: false
+  require-hosted-runner:
+    description: "Set 'true' to require Fulcio OIDC github-hosted runner"
+    required: false
+    default: "false"
+  min-coverage:
+    description: "Minimum executable byte coverage percentage (mode=verify, default 95.0)"
+    required: false
+  max-lto-pct:
+    description: "Maximum LTO opaque byte percentage (mode=verify, default 5.0)"
+    required: false
+  policy:
+    description: "Path to Acceptance-as-Code policy JSON (required for mode=accept)"
+    required: false
+  markdown-out:
+    description: "Optional Markdown acceptance receipt output path (mode=accept)"
+    required: false
+
 outputs:
   bundle-path:
-    description: "Path to generated .cra-witness.dsse.json attestation"
-    value: ${{ steps.run.outputs.bundle_path }}
+    description: "Path to attested or verified .cra-witness.dsse.json bundle"
+    value: ${{ steps.run.outputs.bundle-path }}
+  verdict:
+    description: "5-pillar verification overall_verdict (PASS or FAIL)"
+    value: ${{ steps.run.outputs.verdict }}
+  decision:
+    description: "Acceptance-as-Code release decision (ACCEPT or REJECT)"
+    value: ${{ steps.run.outputs.decision }}
+  receipt-path:
+    description: "Path to generated Markdown Firmware Release Acceptance Receipt (if requested)"
+    value: ${{ steps.run.outputs.receipt-path }}
+
 runs:
   using: "composite"
   steps:
-    - id: run
+    - id: check-python
       shell: bash
       run: |
         set -euo pipefail
-        EXTRA=()
-        if [ "${{ inputs.mode }}" = "accept" ]; then
-          if [ -n "${{ inputs.pub-key }}" ]; then
-            EXTRA+=(--pub-key "${{ inputs.pub-key }}")
-          fi
-          if [ -n "${{ inputs.sigstore-bundle }}" ]; then
-            EXTRA+=(--sigstore-bundle "${{ inputs.sigstore-bundle }}")
-          fi
-          if [ -n "${{ inputs.fulcio-ca }}" ]; then
-            EXTRA+=(--fulcio-ca "${{ inputs.fulcio-ca }}")
-          fi
-          if [ -n "${{ inputs.markdown-out }}" ]; then
-            EXTRA+=(--markdown-out "${{ inputs.markdown-out }}")
-          fi
-          cra-witness accept \
-            --bin "${{ inputs.binary }}" \
-            --bundle "${{ inputs.bundle }}" \
-            --policy "${{ inputs.policy }}" \
-            "${EXTRA[@]}"
-        elif [ "${{ inputs.mode }}" = "verify" ]; then
-          if [ -n "${{ inputs.pub-key }}" ]; then
-            EXTRA+=(--pub-key "${{ inputs.pub-key }}")
-          fi
-          if [ -n "${{ inputs.trusted-digests }}" ]; then
-            EXTRA+=(--trusted-digests "${{ inputs.trusted-digests }}")
-          fi
-          if [ -n "${{ inputs.sigstore-bundle }}" ]; then
-            EXTRA+=(--sigstore-bundle "${{ inputs.sigstore-bundle }}")
-          fi
-          if [ -n "${{ inputs.fulcio-ca }}" ]; then
-            EXTRA+=(--fulcio-ca "${{ inputs.fulcio-ca }}")
-          fi
-          cra-witness verify \
-            --bin "${{ inputs.binary }}" \
-            --bundle "${{ inputs.bundle }}" \
-            "${EXTRA[@]}"
+        if command -v python3 >/dev/null 2>&1 && python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"; then
+          echo "need_setup=false" >> "$GITHUB_OUTPUT"
         else
-          if [ -n "${{ inputs.pub-key }}" ]; then
-            EXTRA+=(--pub-key "${{ inputs.pub-key }}")
-          fi
-          if [ -n "${{ inputs.compile-commands }}" ]; then
-            EXTRA+=(--compile-commands "${{ inputs.compile-commands }}")
-          fi
-          cra-witness attest \
-            --bin "${{ inputs.binary }}" \
-            --map "${{ inputs.map }}" \
-            --priv-key "${{ inputs.priv-key }}" \
-            --key-id "${{ inputs.key-id }}" \
-            "${EXTRA[@]}"
+          echo "need_setup=true" >> "$GITHUB_OUTPUT"
         fi
+    - id: setup-python
+      if: steps.check-python.outputs.need_setup == 'true'
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      with:
+        python-version: "3.12"
+    - id: run
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_BINARY: ${{ inputs.binary }}
+        INPUT_MAP: ${{ inputs.map }}
+        INPUT_BUNDLE: ${{ inputs.bundle }}
+        INPUT_OUT: ${{ inputs.out }}
+        INPUT_PRIV_KEY: ${{ inputs.priv-key }}
+        INPUT_PUB_KEY: ${{ inputs.pub-key }}
+        INPUT_KEY_ID: ${{ inputs.key-id }}
+        INPUT_COMPILE_COMMANDS: ${{ inputs.compile-commands }}
+        INPUT_TRUSTED_DIGESTS: ${{ inputs.trusted-digests }}
+        INPUT_STRICT_TRUSTED_DIGESTS: ${{ inputs.strict-trusted-digests }}
+        INPUT_SIGSTORE_BUNDLE: ${{ inputs.sigstore-bundle }}
+        INPUT_FULCIO_CA: ${{ inputs.fulcio-ca }}
+        INPUT_REKOR_PUB: ${{ inputs.rekor-pub }}
+        INPUT_TRUSTED_BUILDERS: ${{ inputs.trusted-builders }}
+        INPUT_REQUIRE_BUILDER_TIER: ${{ inputs.require-builder-tier }}
+        INPUT_REQUIRE_HOSTED_RUNNER: ${{ inputs.require-hosted-runner }}
+        INPUT_MIN_COVERAGE: ${{ inputs.min-coverage }}
+        INPUT_MAX_LTO_PCT: ${{ inputs.max-lto-pct }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_MARKDOWN_OUT: ${{ inputs.markdown-out }}
+      run: exec python3 "$ACTION_PATH/src/cra_witness/_action_runner.py"

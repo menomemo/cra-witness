@@ -8,23 +8,146 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  test-suite:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
       - name: Install ARM embedded GNU toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi openssl binutils
-      - name: Run unit, trust-acceptance, and real GNU ld tests
+      - name: Run full unit, release-contract, trust-acceptance, and real GNU ld suites
         run: python3 -m unittest discover -s tests -v
-      - name: Run full demo
+      - name: Run executable multi-toolchain demo
         run: python3 demo/run_demo.py --json
-      - name: Install wheel and test quickstart demo out-of-tree
+
+  packaging-and-mcp-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Install PyPI build and metadata check tooling
+        run: pip install build twine
+      - name: Build wheel and sdist via PEP 517 backend cleanly
         run: |
-          pip install --no-build-isolation --no-deps .
+          python3 -m build --sdist --wheel --no-isolation --outdir dist_pep517
+          python3 -c "import pathlib, _build_backend; d = pathlib.Path('dist_direct'); d.mkdir(exist_ok=True); _build_backend.build_wheel('dist_direct'); _build_backend.build_sdist('dist_direct')"
+          cmp dist_pep517/cra_witness-0.3.2-py3-none-any.whl dist_direct/cra_witness-0.3.2-py3-none-any.whl
+          cmp dist_pep517/cra_witness-0.3.2.tar.gz dist_direct/cra_witness-0.3.2.tar.gz
+      - name: Validate PyPI Core Metadata and README rendering (twine check --strict)
+        run: twine check --strict dist_direct/*
+      - name: Validate server.json against official MCP Registry v1.8.23
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.23/mcp-publisher_linux_amd64.tar.gz -o /tmp/mcp-pub.tar.gz
+          echo "d338561760933e87af6dfce4673b0b9e76d2bb7b954f8d090a9285a77a2d449c  /tmp/mcp-pub.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/mcp-pub.tar.gz -C /usr/local/bin mcp-publisher
+          mcp-publisher validate
+      - name: Verify clean external wheel install and out-of-tree CLI + MCP execution
+        run: |
+          python3 -m venv /tmp/ext_venv
+          /tmp/ext_venv/bin/pip install --no-deps dist_direct/cra_witness-0.3.2-py3-none-any.whl
           cd /tmp
-          cra-witness demo --json
+          /tmp/ext_venv/bin/cra-witness --version
+          /tmp/ext_venv/bin/cra-witness demo --json
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n' | /tmp/ext_venv/bin/cra-witness mcp
+
+  external-consumer-action-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure cra-witness is NOT pre-installed on runner
+        run: |
+          if command -v cra-witness >/dev/null 2>&1; then
+            echo "Unexpected pre-installed cra-witness"
+            exit 1
+          fi
+      - name: Check out composite Action into an isolated subdirectory
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: _cra_witness_action
+      - name: Build an independent external ARM Cortex-M4 firmware project in /tmp/consumer_project
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi openssl binutils
+          mkdir -p /tmp/consumer_project
+          cat << 'EOF' > /tmp/consumer_project/fw.ld
+          MEMORY { FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 256K RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 64K }
+          SECTIONS {
+            .text : { *(.isr_vector*) *(.text*) *(.rodata*) } > FLASH
+            .ARM.exidx : { *(.ARM.exidx*) } > FLASH
+            .data : { *(.data*) } > RAM AT > FLASH
+            .bss : { *(.bss*) *(COMMON) } > RAM
+          }
+          EOF
+          echo 'int chacha20_step(int x) { return (x ^ 0x5A) + 13; }' > /tmp/consumer_project/chacha_core.c
+          echo 'int poly1305_legacy_tag(int x) { return x * 77 + 5; }' > /tmp/consumer_project/poly1305_legacy.c
+          echo 'int chacha20_step(int); int odm_run(int v) { return chacha20_step(v); }' > /tmp/consumer_project/odm_app.c
+          cat << 'EOF' > /tmp/consumer_project/main.c
+          int odm_run(int);
+          void Reset_Handler(void) { volatile int r = odm_run(5); (void)r; while (1) {} }
+          int main(void) { return odm_run(5); }
+          __attribute__((section(".isr_vector"))) void (* const vecs[2])(void) = { (void (*)(void))0x20010000, Reset_Handler };
+          EOF
+          for s in chacha_core poly1305_legacy odm_app main; do
+            arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -ffunction-sections -fdata-sections -c "/tmp/consumer_project/${s}.c" -o "/tmp/consumer_project/${s}.o"
+          done
+          arm-none-eabi-ar rcs /tmp/consumer_project/libchacha-1.2.0.a /tmp/consumer_project/chacha_core.o /tmp/consumer_project/poly1305_legacy.o
+          arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -T /tmp/consumer_project/fw.ld --specs=nano.specs --specs=nosys.specs -Wl,-e,Reset_Handler -Wl,--gc-sections -Wl,-Map=/tmp/consumer_project/firmware.map /tmp/consumer_project/main.o /tmp/consumer_project/odm_app.o /tmp/consumer_project/libchacha-1.2.0.a -o /tmp/consumer_project/firmware.elf
+          openssl ecparam -name prime256v1 -genkey -noout -out /tmp/consumer_project/odm_priv.pem
+          openssl ec -in /tmp/consumer_project/odm_priv.pem -pubout -out /tmp/consumer_project/odm_pub.pem
+          ARCH_SHA=$(sha256sum /tmp/consumer_project/libchacha-1.2.0.a | awk '{print $1}')
+          cat << EOF > /tmp/consumer_project/release-policy.json
+          {
+            "policy_id": "ci-external-consumer-gate",
+            "policy_name": "External Consumer Acceptance Gate",
+            "min_coverage_pct": 95.0,
+            "max_lto_opaque_pct": 5.0,
+            "strict_trusted_digests": true,
+            "trusted_digests": {"chacha": "$ARCH_SHA"},
+            "vex_rules": [
+              {"cve_id": "CVE-2026-POLY-OLD", "component": "chacha", "affected_objects": ["poly1305_legacy.o"]}
+            ]
+          }
+          EOF
+      - name: Exercise composite Action mode=attest (with metacharacter injection check)
+        id: attest_step
+        uses: ./_cra_witness_action
+        with:
+          mode: attest
+          binary: /tmp/consumer_project/firmware.elf
+          map: /tmp/consumer_project/firmware.map
+          priv-key: /tmp/consumer_project/odm_priv.pem
+          pub-key: /tmp/consumer_project/odm_pub.pem
+          key-id: "odm-key-$(echo_NOT_EXECUTED)-01"
+      - name: Strip ODM sources, map, and private key so only buyer handoff artifacts remain
+        run: |
+          rm -f /tmp/consumer_project/*.c /tmp/consumer_project/*.o /tmp/consumer_project/*.map /tmp/consumer_project/fw.ld /tmp/consumer_project/odm_priv.pem
+          test -f "${{ steps.attest_step.outputs.bundle-path }}"
+          grep -q '$(echo_NOT_EXECUTED)' "${{ steps.attest_step.outputs.bundle-path }}"
+      - name: Exercise composite Action mode=verify as buyer
+        id: verify_step
+        uses: ./_cra_witness_action
+        with:
+          mode: verify
+          binary: /tmp/consumer_project/firmware.elf
+          bundle: ${{ steps.attest_step.outputs.bundle-path }}
+          pub-key: /tmp/consumer_project/odm_pub.pem
+      - name: Exercise composite Action mode=accept as buyer
+        id: accept_step
+        uses: ./_cra_witness_action
+        with:
+          mode: accept
+          binary: /tmp/consumer_project/firmware.elf
+          bundle: ${{ steps.attest_step.outputs.bundle-path }}
+          pub-key: /tmp/consumer_project/odm_pub.pem
+          policy: /tmp/consumer_project/release-policy.json
+          markdown-out: /tmp/consumer_project/ACCEPTANCE_RECEIPT.md
+      - name: Assert Action outputs and Markdown receipt
+        run: |
+          test "${{ steps.verify_step.outputs.verdict }}" = "PASS"
+          test "${{ steps.accept_step.outputs.decision }}" = "ACCEPT"
+          grep -q "Firmware Release Acceptance Receipt — ACCEPT" "${{ steps.accept_step.outputs.receipt-path }}"

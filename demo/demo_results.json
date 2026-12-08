@@ -1,5 +1,5 @@
 {
-  "cra_witness_version": "0.3.1",
+  "cra_witness_version": "0.3.2",
   "license": "MIT",
   "status": "experimental-mit-preview",
   "targets": [
@@ -10,7 +10,7 @@
       "linker_format": "gnu_ld",
       "exec_coverage_pct": 100.0,
       "sdk_runtime_bytes": 8,
-      "witness_overhead_ms": 49.56,
+      "witness_overhead_ms": 41.64,
       "overall_verdict": "PASS",
       "vex_dead_object_state": "not_affected",
       "proprietary_sources_exported": 0
@@ -21,7 +21,7 @@
       "binary_format": "ELF64-AArch64",
       "linker_format": "llvm_lld",
       "exec_coverage_pct": 100.0,
-      "witness_overhead_ms": 73.0,
+      "witness_overhead_ms": 71.54,
       "overall_verdict": "PASS",
       "proprietary_sources_exported": 0
     },

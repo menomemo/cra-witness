@@ -7,12 +7,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from ._version import __version__
 from .acceptance import evaluate_release_policy
 from .binary_inspect import inspect_binary_executable_bytes
 from .odm_kit import generate_odm_onboarding_kit
 from .verifier import evaluate_cve_vex, verify_bundle
 
-SERVER_INFO = {"name": "cra-witness-mcp", "version": "0.3.1"}
+SERVER_INFO = {"name": "cra-witness-mcp", "version": __version__}
 
 TOOLS = [
     {
@@ -20,7 +21,12 @@ TOOLS = [
         "description": "Inspect on-disk ELF32/ELF64 or Mach-O binary headers, SHA-256, and true executable instruction bytes.",
         "inputSchema": {
             "type": "object",
-            "properties": {"binary_path": {"type": "string"}},
+            "properties": {
+                "binary_path": {
+                    "type": "string",
+                    "description": "Path to compiled ELF32/ELF64 or Mach-O firmware binary on disk.",
+                }
+            },
             "required": ["binary_path"],
         },
     },
@@ -30,17 +36,52 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "binary_path": {"type": "string"},
-                "bundle_path": {"type": "string"},
-                "pub_key_path": {"type": "string"},
-                "trusted_digests_path": {"type": "string"},
-                "strict_trusted_digests": {"type": "boolean"},
-                "selective_opening_path": {"type": "string"},
-                "sigstore_bundle_path": {"type": "string"},
-                "fulcio_ca_path": {"type": "string"},
-                "rekor_pub_path": {"type": "string"},
-                "require_hosted_runner": {"type": "boolean"},
-                "require_builder_tier": {"type": "integer", "minimum": 1, "maximum": 3},
+                "binary_path": {
+                    "type": "string",
+                    "description": "Path to compiled firmware binary (.elf or Mach-O).",
+                },
+                "bundle_path": {
+                    "type": "string",
+                    "description": "Path to signed .cra-witness.dsse.json attestation envelope.",
+                },
+                "pub_key_path": {
+                    "type": "string",
+                    "description": "Path to ECDSA P-256 SPKI public key PEM (optional if verifying via sigstore_bundle_path).",
+                },
+                "trusted_digests_path": {
+                    "type": "string",
+                    "description": "Path to JSON mapping archive filename, component name, or PURL to expected SHA-256 digest.",
+                },
+                "strict_trusted_digests": {
+                    "type": "boolean",
+                    "description": "Fail verification if any non-runtime linked archive lacks a matching digest in trusted_digests_path.",
+                },
+                "selective_opening_path": {
+                    "type": "string",
+                    "description": "Path to single-unit RFC 6962 selective opening JSON exported via disclose-unit.",
+                },
+                "sigstore_bundle_path": {
+                    "type": "string",
+                    "description": "Path to offline Sigstore Bundle v0.3 JSON file.",
+                },
+                "fulcio_ca_path": {
+                    "type": "string",
+                    "description": "Path to Fulcio root CA certificate PEM (required when sigstore_bundle_path is provided).",
+                },
+                "rekor_pub_path": {
+                    "type": "string",
+                    "description": "Path to Rekor transparency log EC public key PEM for offline SET verification.",
+                },
+                "require_hosted_runner": {
+                    "type": "boolean",
+                    "description": "Require Fulcio OIDC runner_environment == 'github-hosted'.",
+                },
+                "require_builder_tier": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3,
+                    "description": "Minimum builder trust tier required (1=self-asserted, 2=Fulcio OIDC, 3=Fulcio+Rekor).",
+                },
             },
             "required": ["binary_path", "bundle_path"],
         },
@@ -51,12 +92,31 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "bundle_path": {"type": "string"},
-                "pub_key_path": {"type": "string"},
-                "binary_path": {"type": "string"},
-                "cve_id": {"type": "string"},
-                "component_query": {"type": "string"},
-                "affected_objects": {"type": "array", "items": {"type": "string"}},
+                "bundle_path": {
+                    "type": "string",
+                    "description": "Path to .cra-witness.dsse.json attestation envelope.",
+                },
+                "pub_key_path": {
+                    "type": "string",
+                    "description": "Path to ECDSA P-256 public key PEM.",
+                },
+                "binary_path": {
+                    "type": "string",
+                    "description": "Optional firmware binary path to run full binary verification before VEX evaluation.",
+                },
+                "cve_id": {
+                    "type": "string",
+                    "description": "CVE identifier to record in the generated CycloneDX 1.6 VEX document.",
+                },
+                "component_query": {
+                    "type": "string",
+                    "description": "Substring matching the third-party component name or PURL (e.g., 'mbedtls' or 'chacha').",
+                },
+                "affected_objects": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Object member filenames (e.g., ['pkcs12_legacy.c.o']) implicated by the CVE.",
+                },
             },
             "required": ["bundle_path", "cve_id", "component_query", "affected_objects"],
         },
@@ -67,10 +127,22 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "product_family": {"type": "string"},
-                "build_system": {"type": "string"},
-                "buyer_org": {"type": "string"},
-                "odm_org": {"type": "string"},
+                "product_family": {
+                    "type": "string",
+                    "description": "Hardware product family or SKU identifier.",
+                },
+                "build_system": {
+                    "type": "string",
+                    "description": "Target build system: 'esp-idf', 'zephyr', or 'cmake'.",
+                },
+                "buyer_org": {
+                    "type": "string",
+                    "description": "Importing EU brand or buyer organization name.",
+                },
+                "odm_org": {
+                    "type": "string",
+                    "description": "ODM or firmware supplier organization name.",
+                },
             },
             "required": ["product_family"],
         },
@@ -81,13 +153,34 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "binary_path": {"type": "string"},
-                "bundle_path": {"type": "string"},
-                "policy_path": {"type": "string"},
-                "pub_key_path": {"type": "string"},
-                "sigstore_bundle_path": {"type": "string"},
-                "fulcio_ca_path": {"type": "string"},
-                "rekor_pub_path": {"type": "string"},
+                "binary_path": {
+                    "type": "string",
+                    "description": "Path to compiled firmware binary (.elf or Mach-O).",
+                },
+                "bundle_path": {
+                    "type": "string",
+                    "description": "Path to signed .cra-witness.dsse.json attestation envelope.",
+                },
+                "policy_path": {
+                    "type": "string",
+                    "description": "Path to buyer Acceptance-as-Code policy JSON file.",
+                },
+                "pub_key_path": {
+                    "type": "string",
+                    "description": "Path to ECDSA P-256 public key PEM (optional if verifying via sigstore_bundle_path).",
+                },
+                "sigstore_bundle_path": {
+                    "type": "string",
+                    "description": "Path to offline Sigstore Bundle v0.3 JSON file.",
+                },
+                "fulcio_ca_path": {
+                    "type": "string",
+                    "description": "Path to Fulcio root CA certificate PEM.",
+                },
+                "rekor_pub_path": {
+                    "type": "string",
+                    "description": "Path to Rekor public key PEM.",
+                },
             },
             "required": ["binary_path", "bundle_path", "policy_path"],
         },

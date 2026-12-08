@@ -5,8 +5,8 @@ backend-path = ["."]
 
 [project]
 name = "cra-witness"
-version = "0.3.1"
-description = "Experimental zero-source firmware build witness and confidential supply-chain attestation preview (DSSE + in-toto v1 + SLSA v1.0 + CycloneDX 1.6 CDXA)"
+version = "0.3.2"
+description = "Zero-source firmware build witness, linker-map VEX verifier, and release acceptance gate"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -35,6 +35,7 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Security",
   "Topic :: Software Development :: Build Tools"
 ]
@@ -44,6 +45,7 @@ dependencies = []
 Homepage = "https://github.com/menomemo/cra-witness"
 Repository = "https://github.com/menomemo/cra-witness"
 Issues = "https://github.com/menomemo/cra-witness/issues"
+Changelog = "https://github.com/menomemo/cra-witness/releases"
 
 [project.scripts]
 cra-witness = "cra_witness.cli:cli_main"

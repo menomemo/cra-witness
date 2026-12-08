@@ -1,7 +1,7 @@
 {
   "name": "CRA-Witness Confidential Supply-Chain Verifier",
   "description": "Experimental MIT-licensed zero-source firmware build provenance, linker-map executable byte accountability, dead-strip VEX triage, Acceptance-as-Code policy gates, and RFC 6962 selective disclosure verifier.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "license": "MIT",
   "author": "Alyx",
   "url": "https://github.com/menomemo/cra-witness",

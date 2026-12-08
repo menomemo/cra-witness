@@ -379,7 +379,7 @@ class TestRealToolchainsAndPackaging(unittest.TestCase):
         )
         resps = [json.loads(ln) for ln in out_mcp.stdout.splitlines() if ln.strip()]
         self.assertEqual(len(resps), 2)
-        self.assertEqual(resps[0]["result"]["serverInfo"]["version"], "0.3.1")
+        self.assertEqual(resps[0]["result"]["serverInfo"]["version"], "0.3.2")
         self.assertEqual(len(resps[1]["result"]["tools"]), 5)
 
 

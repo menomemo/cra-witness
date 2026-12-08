@@ -1,4 +1,4 @@
-"""Unit & synthetic-fixture test suite for cra-witness v0.3.1 (execution_origin = 'synthetic_unit_fixture')."""
+"""Unit & synthetic-fixture test suite for cra-witness (execution_origin = 'synthetic_unit_fixture')."""
 
 from __future__ import annotations
 

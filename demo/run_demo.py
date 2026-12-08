@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible executable demonstration for cra-witness v0.3.1 (Experimental MIT Preview).
+"""Reproducible executable demonstration for cra-witness (Experimental MIT Preview).
 
 Separates:
   1. real_toolchain_execution: real GNU ld (arm-none-eabi-gcc), real LLVM ld.lld (zig), real Apple ld64
@@ -27,6 +27,7 @@ for p in (SRC, ROOT):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+from cra_witness import __version__  # noqa: E402
 from cra_witness.attestor import attest_artifacts  # noqa: E402
 from cra_witness.binary_inspect import sha256_file  # noqa: E402
 from cra_witness.crypto_dsse import generate_ecdsa_p256_keypair  # noqa: E402
@@ -188,7 +189,7 @@ def run_demo() -> dict[str, Any]:
     })
 
     return {
-        "cra_witness_version": "0.3.1",
+        "cra_witness_version": __version__,
         "license": "MIT",
         "status": "experimental-mit-preview",
         "targets": targets,
@@ -196,7 +197,7 @@ def run_demo() -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run cra-witness v0.3.1 reproducible demo")
+    parser = argparse.ArgumentParser(description=f"Run cra-witness v{__version__} reproducible demo")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
     args = parser.parse_args()
     res = run_demo()
