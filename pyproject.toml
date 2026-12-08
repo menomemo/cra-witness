@@ -1,0 +1,50 @@
+[build-system]
+requires = []
+build-backend = "_build_backend"
+backend-path = ["."]
+
+[project]
+name = "cra-witness"
+version = "0.3.1"
+description = "Experimental zero-source firmware build witness and confidential supply-chain attestation preview (DSSE + in-toto v1 + SLSA v1.0 + CycloneDX 1.6 CDXA)"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+  {name = "Alyx"}
+]
+keywords = [
+  "cyber-resilience-act",
+  "sbom",
+  "cyclonedx",
+  "slsa",
+  "in-toto",
+  "dsse",
+  "sigstore",
+  "firmware",
+  "embedded",
+  "linker-map",
+  "acceptance-as-code",
+  "mcp"
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+  "Topic :: Software Development :: Build Tools"
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/menomemo/cra-witness"
+Repository = "https://github.com/menomemo/cra-witness"
+Issues = "https://github.com/menomemo/cra-witness/issues"
+
+[project.scripts]
+cra-witness = "cra_witness.cli:cli_main"
+cra-witness-mcp = "cra_witness.mcp_server:main"

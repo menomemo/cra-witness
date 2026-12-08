@@ -1,0 +1,29 @@
+name: Linker Map / Acceptance Policy Feedback
+description: Report a linker map parsing quirk, binary format issue, or release policy need (do NOT paste proprietary source code)
+labels: ["triage"]
+body:
+  - type: checkboxes
+    id: non_confidential
+    attributes:
+      label: Confidentiality check
+      description: Confirm no proprietary firmware source code or private keys are attached.
+      options:
+        - label: I confirm this report contains only redacted linker-map snippets or public tool output.
+          required: true
+  - type: dropdown
+    id: toolchain
+    attributes:
+      label: Linker / Toolchain
+      options:
+        - GNU ld (arm-none-eabi / RISC-V / Xtensa)
+        - LLVM ld.lld (Zig / Clang)
+        - Apple ld64 / ld_prime
+        - IAR / Keil / Other
+        - MCP / CLI / GitHub Action
+  - type: textarea
+    id: details
+    attributes:
+      label: Reproducible snippet or error JSON
+      placeholder: Paste sanitized output of `cra-witness inspect-binary` or `cra-witness accept --json`...
+    validations:
+      required: true

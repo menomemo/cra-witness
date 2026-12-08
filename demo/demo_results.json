@@ -1,0 +1,41 @@
+{
+  "cra_witness_version": "0.3.1",
+  "license": "MIT",
+  "status": "experimental-mit-preview",
+  "targets": [
+    {
+      "name": "ARM Cortex-M4 Firmware (arm-none-eabi GNU ld)",
+      "execution_origin": "real_toolchain_execution",
+      "binary_format": "ELF32-ARM",
+      "linker_format": "gnu_ld",
+      "exec_coverage_pct": 100.0,
+      "sdk_runtime_bytes": 8,
+      "witness_overhead_ms": 49.56,
+      "overall_verdict": "PASS",
+      "vex_dead_object_state": "not_affected",
+      "proprietary_sources_exported": 0
+    },
+    {
+      "name": "AArch64 Edge Gateway (Zig LLVM ld.lld)",
+      "execution_origin": "real_toolchain_execution",
+      "binary_format": "ELF64-AArch64",
+      "linker_format": "llvm_lld",
+      "exec_coverage_pct": 100.0,
+      "witness_overhead_ms": 73.0,
+      "overall_verdict": "PASS",
+      "proprietary_sources_exported": 0
+    },
+    {
+      "name": "ESP-IDF Split IRAM/Flash + Sigstore Tier 3 Fixture",
+      "execution_origin": "synthetic_unit_fixture",
+      "binary_format": "ELF32-ARM",
+      "linker_format": "gnu_ld",
+      "exec_coverage_pct": 100.0,
+      "verified_builder_tier": "TIER_3_SIGSTORE_REKOR_VERIFIED",
+      "rekor_verified": true,
+      "overall_verdict": "PASS",
+      "host_path_leaked": false,
+      "proprietary_sources_exported": 0
+    }
+  ]
+}

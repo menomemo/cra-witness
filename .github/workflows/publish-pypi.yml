@@ -1,0 +1,25 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/cra-witness
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build deterministic wheel and sdist via _build_backend
+        run: |
+          python3 -c "import pathlib, _build_backend; d = pathlib.Path('dist'); d.mkdir(exist_ok=True); _build_backend.build_wheel('dist'); _build_backend.build_sdist('dist')"
+      - name: Publish to PyPI via Trusted Publisher OIDC
+        uses: pypa/gh-action-pypi-publish@release/v1

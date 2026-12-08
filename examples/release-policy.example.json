@@ -1,0 +1,28 @@
+{
+  "policy_id": "eu-brand-meter-fw-v1",
+  "policy_name": "EU Hardware Importer Incoming Firmware Release Policy",
+  "min_coverage_pct": 95.0,
+  "max_lto_opaque_pct": 5.0,
+  "require_builder_tier": 1,
+  "require_hosted_runner": false,
+  "strict_trusted_digests": true,
+  "trusted_digests": {
+    "mbedtls": "<replace-with-approved-libmbedtls-sha256>"
+  },
+  "blocked_components": [
+    "libtelnetd"
+  ],
+  "vex_rules": [
+    {
+      "cve_id": "CVE-2026-DEMO-PKCS12",
+      "component": "mbedtls",
+      "affected_objects": [
+        "pkcs12_legacy.c.o"
+      ],
+      "fail_on_states": [
+        "in_triage",
+        "exploitable"
+      ]
+    }
+  ]
+}

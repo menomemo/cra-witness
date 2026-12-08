@@ -1,0 +1,35 @@
+{
+  "name": "CRA-Witness Confidential Supply-Chain Verifier",
+  "description": "Experimental MIT-licensed zero-source firmware build provenance, linker-map executable byte accountability, dead-strip VEX triage, Acceptance-as-Code policy gates, and RFC 6962 selective disclosure verifier.",
+  "version": "0.3.1",
+  "license": "MIT",
+  "author": "Alyx",
+  "url": "https://github.com/menomemo/cra-witness",
+  "mcpServer": "io.github.menomemo/cra-witness",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "skills": [
+    {
+      "id": "verify-firmware-bundle",
+      "name": "Verify Zero-Source Firmware Attestation Bundle",
+      "description": "Validates DSSE signature, on-disk ELF/Mach-O executable bytes, trusted upstream archive digests, LTO opacity bounds, and 5-pillar builder trust (including optional Fulcio OID + Rekor inclusion verification) without ODM source access."
+    },
+    {
+      "id": "triage-cra-art14-vex",
+      "name": "Dead-Strip CVE VEX Triage",
+      "description": "Maps a CVE's affected object files against attested GNU ld / lld / ld64 reachability to output CycloneDX 1.6 VEX."
+    },
+    {
+      "id": "evaluate-release-policy",
+      "name": "Evaluate Firmware Release Policy (Acceptance-as-Code)",
+      "description": "Checks an incoming firmware binary and signed witness bundle against declarative coverage, LTO opacity, trusted archive SHA-256, builder trust, and VEX reachability policy gates."
+    },
+    {
+      "id": "generate-odm-onboarding-kit",
+      "name": "Generate Bilingual ODM CI Integration Kit",
+      "description": "Produces English & Simplified Chinese CI setup instructions for ESP-IDF, Zephyr, and CMake builds."
+    }
+  ]
+}
